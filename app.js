@@ -2,6 +2,8 @@
   "use strict";
 
   const data = window.EXAM_DATA;
+  const theoryMap = window.EXAM_THEORY || {};
+  const explainMap = window.EXAM_EXPLANATIONS || {};
   if (!data) {
     return;
   }
@@ -16,7 +18,9 @@
 
   const state = {
     query: "",
-    group: "all"
+    group: "all",
+    theoryOpen: true,
+    explainOpen: true
   };
 
   const els = {
@@ -31,6 +35,8 @@
     emptyState: document.getElementById("emptyState"),
     searchInput: document.getElementById("searchInput"),
     clearSearchBtn: document.getElementById("clearSearchBtn"),
+    toggleTheoryBtn: document.getElementById("toggleTheoryBtn"),
+    toggleExplainBtn: document.getElementById("toggleExplainBtn"),
     copyAllBtn: document.getElementById("copyAllBtn"),
     themeToggle: document.getElementById("themeToggle"),
     resetFiltersBtn: document.getElementById("resetFiltersBtn"),
@@ -56,13 +62,11 @@
     while (i < len) {
       const ch = line[i];
 
-      // Comment until end of line
       if (ch === "#") {
         out += '<span class="tok-comment">' + escapeHtml(line.slice(i)) + "</span>";
         break;
       }
 
-      // Optional f/r/b/u string prefix followed by quote
       if (
         (ch === "f" || ch === "F" || ch === "r" || ch === "R" || ch === "b" || ch === "B") &&
         i + 1 < len &&
@@ -86,7 +90,6 @@
         continue;
       }
 
-      // Standard single or double quoted string
       if (ch === '"' || ch === "'") {
         const quote = ch;
         let j = i + 1;
@@ -106,7 +109,6 @@
         continue;
       }
 
-      // Numeric literal
       if (/[0-9]/.test(ch) && (i === 0 || !/[A-Za-z0-9_]/.test(line[i - 1]))) {
         let j = i + 1;
         while (j < len && /[0-9._eE+-]/.test(line[j])) {
@@ -120,7 +122,6 @@
         continue;
       }
 
-      // Identifier / keyword / function call
       if (/[A-Za-z_]/.test(ch)) {
         let j = i + 1;
         while (j < len && /[A-Za-z0-9_]/.test(line[j])) {
@@ -160,6 +161,103 @@
       .join("");
 
     return `<table class="code-table"><tbody>${rows}</tbody></table>`;
+  }
+
+  function renderTheoryBlock(q) {
+    const t = theoryMap[q.id];
+    if (!t) return "";
+
+    const pointsHtml = (t.keyPoints || [])
+      .map((pt) => `<li>${escapeHtml(pt)}</li>`)
+      .join("");
+
+    const vivaHtml = (t.viva || [])
+      .map(
+        (v) => `
+        <div class="viva-item">
+          <div class="viva-q">Q: ${escapeHtml(v.q)}</div>
+          <div class="viva-a">A: ${escapeHtml(v.a)}</div>
+        </div>`
+      )
+      .join("");
+
+    return `
+      <details class="theory-details" open>
+        <summary class="theory-summary">
+          <span class="summary-left">
+            <span class="summary-chevron">&#9654;</span>
+            <span class="summary-title">Theory &amp; Core Concepts</span>
+            <span class="summary-pill">Viva Ready</span>
+          </span>
+          <button type="button" class="btn btn-ghost btn-sm copy-theory-btn" data-qid="${q.id}">
+            Copy Theory
+          </button>
+        </summary>
+        <div class="theory-body">
+          <p class="theory-overview">${escapeHtml(t.overview)}</p>
+          <div class="theory-subheading">Key Theoretical Points</div>
+          <ul class="theory-points">${pointsHtml}</ul>
+          <div class="theory-subheading">Common Viva Q&amp;A</div>
+          <div class="viva-list">${vivaHtml}</div>
+        </div>
+      </details>`;
+  }
+
+  function renderExplanationBlock(q) {
+    const lineExplains = explainMap[q.id];
+    if (!lineExplains) return "";
+
+    const lines = q.code.split("\n");
+    const entries = [];
+
+    lines.forEach((rawLine, idx) => {
+      const trimmed = rawLine.trim();
+      if (!trimmed) return;
+      const lineNum = idx + 1;
+      const desc = lineExplains[lineNum] || "";
+      entries.push(`
+        <div class="explain-row">
+          <span class="explain-line-badge">L${lineNum}</span>
+          <code class="explain-code-snippet">${escapeHtml(trimmed)}</code>
+          <div class="explain-text">${escapeHtml(desc)}</div>
+        </div>`);
+    });
+
+    return `
+      <details class="explain-details" open>
+        <summary class="explain-summary">
+          <span class="summary-left">
+            <span class="summary-chevron">&#9654;</span>
+            <span class="summary-title">Line-by-Line Code Explanation</span>
+            <span class="summary-pill">${entries.length} explained lines</span>
+          </span>
+          <button type="button" class="btn btn-ghost btn-sm copy-explain-btn" data-qid="${q.id}">
+            Copy Explanation
+          </button>
+        </summary>
+        <div class="explain-list">${entries.join("")}</div>
+      </details>`;
+  }
+
+  function formatTheoryText(q) {
+    const t = theoryMap[q.id];
+    if (!t) return "";
+    const points = (t.keyPoints || []).map((p) => `- ${p}`).join("\n");
+    const viva = (t.viva || []).map((v) => `Q: ${v.q}\nA: ${v.a}`).join("\n\n");
+    return `${q.id}: ${q.title} — Theory & Concepts\n\nOverview:\n${t.overview}\n\nKey Points:\n${points}\n\nViva Q&A:\n${viva}`;
+  }
+
+  function formatExplanationText(q) {
+    const lineExplains = explainMap[q.id] || {};
+    const lines = q.code.split("\n");
+    const rows = [];
+    lines.forEach((rawLine, idx) => {
+      const trimmed = rawLine.trim();
+      if (!trimmed) return;
+      const lineNum = idx + 1;
+      rows.push(`Line ${lineNum}: ${trimmed}\n  -> ${lineExplains[lineNum] || ""}`);
+    });
+    return `${q.id}: ${q.title} — Line-by-Line Explanation\n\n${rows.join("\n")}`;
   }
 
   function showToast(message) {
@@ -295,6 +393,8 @@
             <strong>Exam Tip:</strong> ${escapeHtml(q.tip)}
           </div>
 
+          ${renderTheoryBlock(q)}
+
           <div class="code-frame">
             <div class="code-toolbar">
               <span>Python • ${lineCount} lines</span>
@@ -304,9 +404,21 @@
               ${renderCodeTable(q.code)}
             </div>
           </div>
+
+          ${renderExplanationBlock(q)}
         </article>`;
       })
       .join("");
+  }
+
+  function getSearchableBlob(item) {
+    const t = theoryMap[item.id];
+    const ex = explainMap[item.id];
+    const theoryText = t
+      ? [t.overview, ...(t.keyPoints || []), ...(t.viva || []).map((v) => `${v.q} ${v.a}`)].join(" ")
+      : "";
+    const explainText = ex ? Object.values(ex).join(" ") : "";
+    return `${item.id} ${item.title} ${item.problem} ${item.tip} ${item.code} ${theoryText} ${explainText}`.toLowerCase();
   }
 
   function applyFilters() {
@@ -317,13 +429,7 @@
       const card = document.getElementById(item.id.toLowerCase());
       const navLink = els.sidebarNav.querySelector(`[data-qid="${item.id}"]`);
       const groupMatch = state.group === "all" || item.group === state.group;
-      const textMatch =
-        !qLower ||
-        item.id.toLowerCase().includes(qLower) ||
-        item.title.toLowerCase().includes(qLower) ||
-        item.problem.toLowerCase().includes(qLower) ||
-        item.tip.toLowerCase().includes(qLower) ||
-        item.code.toLowerCase().includes(qLower);
+      const textMatch = !qLower || getSearchableBlob(item).includes(qLower);
 
       const show = groupMatch && textMatch;
       card.hidden = !show;
@@ -374,17 +480,15 @@
   }
 
   function initTheme() {
-    const saved = localStorage.getItem("dl_exam_theme");
-    const prefersDark =
-      window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
-    const theme = saved || (prefersDark ? "dark" : "light");
+    const saved = localStorage.getItem("dl_exam_theme_v2");
+    const theme = saved || "light";
     applyTheme(theme);
   }
 
   function applyTheme(theme) {
     document.documentElement.setAttribute("data-theme", theme);
-    els.themeToggle.textContent = theme === "dark" ? "Light Mode" : "Dark Mode";
-    localStorage.setItem("dl_exam_theme", theme);
+    els.themeToggle.textContent = theme === "dark" ? "White Theme" : "Dark Mode";
+    localStorage.setItem("dl_exam_theme_v2", theme);
   }
 
   function bindEvents() {
@@ -423,6 +527,22 @@
       applyFilters();
     });
 
+    els.toggleTheoryBtn.addEventListener("click", () => {
+      state.theoryOpen = !state.theoryOpen;
+      document.querySelectorAll(".theory-details").forEach((d) => {
+        d.open = state.theoryOpen;
+      });
+      els.toggleTheoryBtn.textContent = state.theoryOpen ? "Hide Theory" : "Show Theory";
+    });
+
+    els.toggleExplainBtn.addEventListener("click", () => {
+      state.explainOpen = !state.explainOpen;
+      document.querySelectorAll(".explain-details").forEach((d) => {
+        d.open = state.explainOpen;
+      });
+      els.toggleExplainBtn.textContent = state.explainOpen ? "Hide Explanations" : "Show Explanations";
+    });
+
     els.questionsContainer.addEventListener("click", (e) => {
       const copyCodeBtn = e.target.closest(".copy-code-btn");
       if (copyCodeBtn) {
@@ -439,6 +559,33 @@
         if (q) {
           const fullText = `${q.id}: ${q.title}\nProblem: ${q.problem}\nExam Tip: ${q.tip}\n\n${q.code}`;
           copyText(fullText, copyFullBtn, "Copy Q+Code", `${q.id} question & code copied!`);
+        }
+        return;
+      }
+
+      const copyTheoryBtn = e.target.closest(".copy-theory-btn");
+      if (copyTheoryBtn) {
+        e.preventDefault();
+        e.stopPropagation();
+        const q = data.questions.find((item) => item.id === copyTheoryBtn.dataset.qid);
+        if (q) {
+          copyText(formatTheoryText(q), copyTheoryBtn, "Copy Theory", `${q.id} theory copied!`);
+        }
+        return;
+      }
+
+      const copyExplainBtn = e.target.closest(".copy-explain-btn");
+      if (copyExplainBtn) {
+        e.preventDefault();
+        e.stopPropagation();
+        const q = data.questions.find((item) => item.id === copyExplainBtn.dataset.qid);
+        if (q) {
+          copyText(
+            formatExplanationText(q),
+            copyExplainBtn,
+            "Copy Explanation",
+            `${q.id} line-by-line explanation copied!`
+          );
         }
       }
     });

@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Deep Learning Practical Exam — 15 Python Solutions</title>
+  <title>Deep Learning Practical Exam — 15 Python Solutions, Theory &amp; Line-by-Line Guide</title>
   <meta
     name="description"
-    content="Scrollable single-page reference guide with 15 ready-to-run Deep Learning practical exam Python solutions and one-click copy."
+    content="Scrollable single-page reference guide with 15 ready-to-run Deep Learning practical exam Python solutions, theoretical concepts, viva Q&A, and line-by-line explanations."
   />
   <link rel="stylesheet" href="styles.css" />
 </head>
@@ -22,8 +22,8 @@
         <input
           id="searchInput"
           type="search"
-          placeholder="Search Q01–Q15, topic, or Python code (e.g. LSTM, VGG16, torch)..."
-          aria-label="Search questions and code"
+          placeholder="Search Q01–Q15, theory concepts, viva, or Python code..."
+          aria-label="Search questions, theory, explanations, and code"
         />
         <button id="clearSearchBtn" class="clear-search" type="button" aria-label="Clear search" hidden>
           &times;
@@ -31,6 +31,12 @@
       </div>
 
       <div class="topbar-actions">
+        <button id="toggleTheoryBtn" class="btn btn-ghost" type="button">
+          Hide Theory
+        </button>
+        <button id="toggleExplainBtn" class="btn btn-ghost" type="button">
+          Hide Explanations
+        </button>
         <button id="copyAllBtn" class="btn btn-primary" type="button">
           Copy All (15)
         </button>
@@ -78,7 +84,7 @@
       </div>
 
       <footer class="footer">
-        <p>Deep Learning Practical Lab Exam — Easy Reference Guide (Q01–Q15)</p>
+        <p>Deep Learning Practical Lab Exam — Code, Theory &amp; Line-by-Line Guide (Q01–Q15)</p>
       </footer>
     </main>
   </div>
@@ -90,6 +96,8 @@
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
   <script src="data.js"></script>
+  <script src="theory.js"></script>
+  <script src="explanations.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
